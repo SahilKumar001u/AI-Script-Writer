@@ -2,6 +2,7 @@
 
 import unittest
 from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -12,6 +13,7 @@ from sqlalchemy.exc import OperationalError
 from app.core.config import Settings
 from app.db.base import Base
 import app.db.models  # noqa: F401
+from app.core.security import get_current_user
 from app.main import app
 
 
@@ -137,6 +139,27 @@ class DeploymentRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json(), {"detail": "Database unavailable"})
+        self.assertNotIn("sensitive database credential", response.text)
+
+    def test_database_operation_error_is_actionable_without_exposing_details(self):
+        error = OperationalError(
+            "SELECT sensitive_data",
+            {},
+            Exception("sensitive database credential"),
+        )
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1)
+        try:
+            with patch(
+                "app.api.routes.creative_briefs.creative_brief_service.list_user_briefs",
+                side_effect=error,
+            ):
+                with TestClient(app) as client:
+                    response = client.get("/api/v1/creative-briefs")
+        finally:
+            app.dependency_overrides.pop(get_current_user, None)
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("Reload to verify saved data before retrying", response.text)
         self.assertNotIn("sensitive database credential", response.text)
 
     def test_cors_allows_configured_development_origin(self):

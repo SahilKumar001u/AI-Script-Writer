@@ -12,9 +12,11 @@ from app.api.routes.creative_briefs import (
     list_script_version_evaluations,
 )
 from app.llm.base import (
+    LLMAuthenticationError,
     LLMConfigurationError,
     LLMProviderError,
     LLMRateLimitError,
+    LLMServiceUnavailableError,
     LLMTimeoutError,
 )
 from app.services import script_evaluation_service
@@ -50,7 +52,17 @@ class ScriptEvaluationRouteTests(unittest.TestCase):
     def test_provider_errors_map_to_safe_http_responses(self):
         cases = (
             (LLMConfigurationError("secret details"), 503, "LLM is unavailable"),
+            (
+                LLMAuthenticationError("secret details"),
+                502,
+                "AI provider authentication failed. Verify the configured credentials and permissions.",
+            ),
             (LLMTimeoutError("secret details"), 504, "LLM request timed out"),
+            (
+                LLMServiceUnavailableError("secret details"),
+                503,
+                "The AI service is temporarily unavailable. Please try again later.",
+            ),
             (LLMRateLimitError("secret details"), 429, "LLM rate limit reached"),
             (LLMProviderError("secret details"), 502, "LLM returned no usable evaluation"),
             (

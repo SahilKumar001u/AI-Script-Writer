@@ -42,7 +42,7 @@ def build_creative_brief_prompt(brief: CreativeBrief) -> CreativeBriefPrompt:
         ("duration", brief.duration),
         ("characters", brief.characters),
         ("setting", brief.setting),
-        ("key_points", brief.key_points),
+        ("key_points", brief.key_points or ""),
         ("detail_level", brief.detail_level),
         ("special_instructions", brief.special_instructions or ""),
     )

@@ -11,6 +11,10 @@ class LLMConfigurationError(LLMError):
     """Raised when required LLM configuration is absent or invalid."""
 
 
+class LLMAuthenticationError(LLMError):
+    """Raised when the provider rejects configured credentials or permissions."""
+
+
 class LLMTimeoutError(LLMError):
     """Raised when an LLM request exceeds its configured timeout."""
 
@@ -21,6 +25,14 @@ class LLMRateLimitError(LLMError):
 
 class LLMProviderError(LLMError):
     """Raised for other provider failures without exposing provider details."""
+
+
+class LLMServiceUnavailableError(LLMProviderError):
+    """Raised when an upstream LLM service is temporarily unavailable."""
+
+
+class LLMEmptyResponseError(LLMProviderError):
+    """Raised when an LLM request succeeds but returns no text."""
 
 
 class LLMProvider(Protocol):

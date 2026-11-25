@@ -76,6 +76,25 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
     )
 
 
+@app.exception_handler(SQLAlchemyError)
+async def handle_database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    logger.error(
+        "database request failed error_type=%s method=%s path=%s",
+        type(exc).__name__,
+        request.method,
+        request.url.path,
+    )
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": (
+                "The database operation failed. Reload to verify saved data "
+                "before retrying."
+            )
+        },
+    )
+
+
 app.include_router(api_router)
 
 

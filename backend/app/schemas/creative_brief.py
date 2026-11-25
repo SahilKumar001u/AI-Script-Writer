@@ -21,7 +21,7 @@ class CreativeBriefCreate(BaseModel):
     duration: str = Field(..., min_length=1, max_length=100)
     characters: str = Field(..., min_length=1, max_length=2000)
     setting: str = Field(..., min_length=1, max_length=1000)
-    key_points: str = Field(..., min_length=1, max_length=2000)
+    key_points: str = Field(default="", max_length=2000)
     detail_level: str = Field(..., min_length=1, max_length=30)
     special_instructions: str | None = Field(default=None, max_length=5000)
 
@@ -41,7 +41,7 @@ class CreativeBriefUpdate(BaseModel):
     duration: str | None = Field(default=None, min_length=1, max_length=100)
     characters: str | None = Field(default=None, min_length=1, max_length=2000)
     setting: str | None = Field(default=None, min_length=1, max_length=1000)
-    key_points: str | None = Field(default=None, min_length=1, max_length=2000)
+    key_points: str | None = Field(default=None, max_length=2000)
     detail_level: str | None = Field(default=None, min_length=1, max_length=30)
     special_instructions: str | None = Field(default=None, max_length=5000)
 

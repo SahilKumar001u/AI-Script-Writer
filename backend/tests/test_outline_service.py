@@ -57,7 +57,7 @@ class OutlineServiceTests(unittest.TestCase):
             language="English",
             tone="Playful",
             target_audience="Adults",
-            duration="10 minutes",
+            duration="10–15 minutes",
             characters="Ava and Ben",
             setting="Museum",
             key_points="The plan goes wrong",
@@ -83,14 +83,23 @@ class OutlineServiceTests(unittest.TestCase):
         self.assertFalse(outline.is_approved)
         self.assertEqual(len(provider.calls), 1)
         self.assertIn("<creative_brief>", provider.calls[0][1])
+        self.assertIn("<duration>10–15 minutes</duration>", provider.calls[0][1])
         self.assertIn("Return JSON only", provider.calls[0][0])
 
     def test_rejects_invalid_llm_response_without_persisting_outline(self):
-        with self.assertRaises(outline_service.InvalidOutlineResponseError):
-            outline_service.generate_outline(
-                self.db, self.brief.id, self.owner.id, FakeProvider("not json"), regenerate=False
-            )
+        with self.assertLogs("app.services.outline_service", level="WARNING") as captured:
+            with self.assertRaises(outline_service.InvalidOutlineResponseError):
+                outline_service.generate_outline(
+                    self.db,
+                    self.brief.id,
+                    self.owner.id,
+                    FakeProvider("sensitive malformed model content"),
+                    regenerate=False,
+                )
 
+        log_output = " ".join(captured.output)
+        self.assertIn("error_type=JSONDecodeError", log_output)
+        self.assertNotIn("sensitive malformed model content", log_output)
         with self.assertRaises(HTTPException) as raised:
             outline_service.get_outline(self.db, self.brief.id, self.owner.id)
         self.assertEqual(raised.exception.status_code, 404)

@@ -52,7 +52,7 @@ class ScriptServiceTests(unittest.TestCase):
             language="English",
             tone="Playful",
             target_audience="Adults",
-            duration="10 minutes",
+            duration="10–15 minutes",
             characters="Ava and Ben",
             setting="Museum",
             key_points="The plan goes wrong",
@@ -91,6 +91,7 @@ class ScriptServiceTests(unittest.TestCase):
         self.assertEqual(script.outline_id, self.outline.id)
         self.assertEqual(script_service.get_script(self.db, self.brief.id, self.owner.id).id, script.id)
         self.assertIn("Short Film / Screenplay", provider.calls[0][0])
+        self.assertIn("<duration>10–15 minutes</duration>", provider.calls[0][1])
         self.assertIn("approved_outline", provider.calls[0][1])
 
     def test_blocks_unapproved_outline_and_missing_outline(self):

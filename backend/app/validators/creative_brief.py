@@ -17,7 +17,6 @@ REQUIRED_ON_CREATE = [
     "duration",
     "characters",
     "setting",
-    "key_points",
     "detail_level",
 ]
 
@@ -78,6 +77,12 @@ def validate_create(data: dict) -> dict:
         _require_text(payload, field, field.replace("_", " ").title())
         _check_length(payload, field)
 
+    key_points = payload.get("key_points", "")
+    if not isinstance(key_points, str):
+        raise _error("Key points must be text.")
+    payload["key_points"] = key_points.strip()
+    _check_length(payload, "key_points")
+
     _check_enum(payload, "genre", GENRES, "Genre")
     _check_enum(payload, "output_format", OUTPUT_FORMATS, "Output format")
     _check_enum(payload, "detail_level", DETAIL_LEVELS, "Detail level")
@@ -95,6 +100,13 @@ def validate_update(data: dict) -> dict:
 
     for field, value in data.items():
         if value is None:
+            continue
+
+        if field == "key_points":
+            if not isinstance(value, str):
+                raise _error("Key points must be text.")
+            payload[field] = value.strip()
+            _check_length(payload, field)
             continue
 
         if not isinstance(value, str) or not value.strip():

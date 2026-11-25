@@ -1,6 +1,7 @@
 """Persistence and response validation for Creative Brief outlines."""
 
 import json
+import logging
 
 from fastapi import HTTPException, status
 from pydantic import ValidationError
@@ -12,6 +13,8 @@ from app.llm.base import LLMProvider
 from app.prompts.outline_prompt import build_outline_prompt
 from app.schemas.outline import OutlineContent
 from app.services.creative_brief_service import get_creative_brief
+
+logger = logging.getLogger(__name__)
 
 
 class InvalidOutlineResponseError(Exception):
@@ -73,7 +76,16 @@ def generate_outline(
         system_instructions=prompt.system_instructions,
         user_content=prompt.user_content,
     )
-    content = parse_outline_response(generated)
+    try:
+        content = parse_outline_response(generated)
+    except InvalidOutlineResponseError as exc:
+        cause = exc.__cause__ or exc
+        logger.warning(
+            "outline response rejected brief_id=%s error_type=%s",
+            brief_id,
+            type(cause).__name__,
+        )
+        raise
 
     if existing is None:
         outline = Outline(creative_brief_id=brief.id, content=content.model_dump())

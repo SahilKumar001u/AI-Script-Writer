@@ -79,11 +79,10 @@ def revise_script(
     baseline = _latest_version(db, script.id)
     base_version_number = baseline.version_number if baseline is not None else 0
     baseline_content = baseline.content if baseline is not None else script.content
+    script_id = script.id
     script.content = baseline_content
     prompt = build_revision_prompt(script.creative_brief, outline, script, instructions)
-    # Release the read transaction while Gemini runs; only persist after a
-    # successful response and a fresh concurrency check.
-    db.commit()
+    db.rollback()
     content = _validate_script_response(
         provider.generate(
             system_instructions=prompt.system_instructions,
@@ -91,7 +90,7 @@ def revise_script(
         )
     )
 
-    locked_script = db.scalar(select(Script).where(Script.id == script.id).with_for_update())
+    locked_script = db.scalar(select(Script).where(Script.id == script_id).with_for_update())
     if locked_script is None:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Script not found")

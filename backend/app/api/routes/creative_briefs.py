@@ -22,9 +22,12 @@ from app.schemas.script import ScriptGenerateRequest, ScriptResponse, ScriptUpda
 from app.schemas.script_version import ScriptRevisionRequest, ScriptVersionResponse
 from app.schemas.script_evaluation import ScriptEvaluationResponse
 from app.llm.base import (
+    LLMAuthenticationError,
     LLMConfigurationError,
+    LLMEmptyResponseError,
     LLMProviderError,
     LLMRateLimitError,
+    LLMServiceUnavailableError,
     LLMTimeoutError,
 )
 from app.llm.factory import get_llm_provider
@@ -97,13 +100,45 @@ def generate_outline(
             regenerate=payload.regenerate,
         )
     except LLMConfigurationError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="LLM is unavailable") from exc
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI outline generation is not configured",
+        ) from exc
+    except LLMAuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI provider authentication failed. Verify the configured credentials and permissions.",
+        ) from exc
     except LLMTimeoutError as exc:
-        raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="LLM request timed out") from exc
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Outline generation took too long. Please try again.",
+        ) from exc
+    except LLMServiceUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable. Please try again later.",
+        ) from exc
     except LLMRateLimitError as exc:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="LLM rate limit reached") from exc
-    except (LLMProviderError, outline_service.InvalidOutlineResponseError) as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned no usable outline") from exc
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="The AI service is receiving too many requests. Please try again shortly.",
+        ) from exc
+    except LLMEmptyResponseError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI returned an empty outline. Please try again.",
+        ) from exc
+    except outline_service.InvalidOutlineResponseError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI returned an invalid outline. Please try again.",
+        ) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Outline generation failed. Please try again.",
+        ) from exc
 
     if not created:
         response.status_code = status.HTTP_200_OK
@@ -164,12 +199,26 @@ def generate_script(
         )
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="LLM is unavailable") from exc
+    except LLMAuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI provider authentication failed. Verify the configured credentials and permissions.",
+        ) from exc
     except LLMTimeoutError as exc:
         raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="LLM request timed out") from exc
+    except LLMServiceUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable. Please try again later.",
+        ) from exc
     except LLMRateLimitError as exc:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="LLM rate limit reached") from exc
-    except (LLMProviderError, script_service.InvalidScriptResponseError) as exc:
+    except LLMEmptyResponseError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned an empty response") from exc
+    except script_service.InvalidScriptResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned no usable script") from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM provider request failed") from exc
 
     if not created:
         response.status_code = status.HTTP_200_OK
@@ -215,12 +264,26 @@ def revise_script(
         )
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="LLM is unavailable") from exc
+    except LLMAuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI provider authentication failed. Verify the configured credentials and permissions.",
+        ) from exc
     except LLMTimeoutError as exc:
         raise HTTPException(status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="LLM request timed out") from exc
+    except LLMServiceUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable. Please try again later.",
+        ) from exc
     except LLMRateLimitError as exc:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="LLM rate limit reached") from exc
-    except (LLMProviderError, script_service.InvalidScriptResponseError) as exc:
+    except LLMEmptyResponseError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned an empty response") from exc
+    except script_service.InvalidScriptResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned no usable script") from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM provider request failed") from exc
 
 
 @router.get("/{brief_id}/script/versions", response_model=list[ScriptVersionResponse])
@@ -272,10 +335,20 @@ def evaluate_script_version(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="LLM is unavailable",
         ) from exc
+    except LLMAuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI provider authentication failed. Verify the configured credentials and permissions.",
+        ) from exc
     except LLMTimeoutError as exc:
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
             detail="LLM request timed out",
+        ) from exc
+    except LLMServiceUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI service is temporarily unavailable. Please try again later.",
         ) from exc
     except LLMRateLimitError as exc:
         raise HTTPException(
