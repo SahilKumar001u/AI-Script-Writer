@@ -212,7 +212,7 @@ def generate_script(
             detail="The AI service is temporarily unavailable. Please try again later.",
         ) from exc
     except LLMRateLimitError as exc:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="LLM rate limit reached") from exc
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="The AI usage limit was reached. Wait a minute and try again, or add a backup AI key.") from exc
     except LLMEmptyResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned an empty response") from exc
     except script_service.InvalidScriptResponseError as exc:
@@ -277,7 +277,7 @@ def revise_script(
             detail="The AI service is temporarily unavailable. Please try again later.",
         ) from exc
     except LLMRateLimitError as exc:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="LLM rate limit reached") from exc
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="The AI usage limit was reached. Wait a minute and try again, or add a backup AI key.") from exc
     except LLMEmptyResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="LLM returned an empty response") from exc
     except script_service.InvalidScriptResponseError as exc:
@@ -353,7 +353,7 @@ def evaluate_script_version(
     except LLMRateLimitError as exc:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="LLM rate limit reached",
+            detail="The AI usage limit was reached. Wait a minute and try again, or add a backup AI key.",
         ) from exc
     except (
         LLMProviderError,

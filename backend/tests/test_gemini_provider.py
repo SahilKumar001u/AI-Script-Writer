@@ -34,7 +34,7 @@ class GeminiProviderTests(unittest.TestCase):
         self.assertEqual(result, "Generated text")
         client.models.generate_content.assert_called_once()
 
-    def test_creates_client_with_long_timeout_and_no_sdk_retries(self):
+    def test_creates_client_with_long_timeout_and_retries_only_503(self):
         provider = GeminiProvider(api_key="test-key", model="test-model", timeout_seconds=120)
 
         with patch("google.genai.Client") as client_class:
@@ -42,7 +42,8 @@ class GeminiProviderTests(unittest.TestCase):
 
         http_options = client_class.call_args.kwargs["http_options"]
         self.assertEqual(http_options.timeout, 120_000)
-        self.assertEqual(http_options.retry_options.attempts, 1)
+        self.assertEqual(http_options.retry_options.attempts, 3)
+        self.assertEqual(http_options.retry_options.http_status_codes, [503])
 
     def test_maps_timeout(self):
         provider = GeminiProvider(api_key="test-key", model="test-model", timeout_seconds=10)

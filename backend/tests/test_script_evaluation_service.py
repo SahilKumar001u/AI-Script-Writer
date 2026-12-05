@@ -222,7 +222,7 @@ class ScriptEvaluationServiceTests(unittest.TestCase):
             )
         self.assertEqual(self._count_evaluations(), 0)
 
-    def test_repeated_evaluations_are_preserved_and_listed_newest_first(self):
+    def test_repeat_evaluation_of_same_version_returns_saved_marks(self):
         first = script_evaluation_service.evaluate_script_version(
             self.db,
             self.brief.id,
@@ -230,25 +230,27 @@ class ScriptEvaluationServiceTests(unittest.TestCase):
             self.owner.id,
             FakeProvider(valid_evaluation()),
         )
+        second_provider = FakeProvider(
+            valid_evaluation(
+                relevance_score=3,
+                dialogue_explanation="The dialogue could be more distinctive.",
+            )
+        )
         second = script_evaluation_service.evaluate_script_version(
             self.db,
             self.brief.id,
             self.version.version_number,
             self.owner.id,
-            FakeProvider(
-                valid_evaluation(
-                    relevance_score=3,
-                    dialogue_explanation="The dialogue could be more distinctive.",
-                )
-            ),
+            second_provider,
         )
 
+        self.assertEqual(second.id, first.id)
+        self.assertEqual(len(second_provider.calls), 0)
         evaluations = script_evaluation_service.list_version_evaluations(
             self.db, self.brief.id, self.version.version_number, self.owner.id
         )
-        self.assertEqual([item.id for item in evaluations], [second.id, first.id])
-        self.assertEqual(len(evaluations), 2)
-        self.assertEqual(evaluations[0].criteria["relevance_to_brief"]["score"], 3)
+        self.assertEqual([item.id for item in evaluations], [first.id])
+        self.assertEqual(evaluations[0].criteria["relevance_to_brief"]["score"], 5)
 
     def test_retrieval_requires_matching_version_and_evaluation(self):
         evaluation = script_evaluation_service.evaluate_script_version(

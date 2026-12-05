@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models.outline import Outline
 from app.db.models.script import Script
 from app.db.models.script_version import ScriptVersion
-from app.llm.base import LLMProvider
+from app.llm.base import LLMProvider, provider_source
 from app.prompts.revision_prompt import build_revision_prompt
 from app.services.script_service import _validate_script_response, get_script
 
@@ -40,7 +40,11 @@ def ensure_initial_version(db: Session, script: Script) -> ScriptVersion:
 
 
 def _append_version(
-    db: Session, script: Script, content: str, revision_instructions: str | None
+    db: Session,
+    script: Script,
+    content: str,
+    revision_instructions: str | None,
+    generated_by: str | None = None,
 ) -> ScriptVersion:
     """Append the next version and make its content current on the script."""
     latest = ensure_initial_version(db, script)
@@ -49,6 +53,7 @@ def _append_version(
         version_number=latest.version_number + 1,
         content=content,
         revision_instructions=revision_instructions,
+        generated_by=generated_by,
     )
     db.add(version)
     script.content = content
@@ -108,7 +113,9 @@ def revise_script(
     try:
         if latest is None:
             ensure_initial_version(db, locked_script)
-        version = _append_version(db, locked_script, content, instructions)
+        version = _append_version(
+            db, locked_script, content, instructions, provider_source(provider)
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -164,6 +171,7 @@ def restore_version(
         locked_script,
         target.content,
         f"Restored version {target.version_number}",
+        target.generated_by,
     )
     db.commit()
     db.refresh(version)

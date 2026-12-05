@@ -1,9 +1,8 @@
 # AI Script Writer
 
 AI Script Writer is a generative-AI application for turning creative ideas
-into structured scripts through an outline-first workflow. The current
-implementation is a FastAPI backend; the frontend directory is reserved for
-future React and Tailwind CSS development.
+into structured scripts through an outline-first workflow. It has a FastAPI
+backend and a React + Tailwind CSS frontend (Vite).
 
 ## Project structure
 
@@ -17,7 +16,8 @@ AiScriptWriter/
 │   ├── requirements.txt
 │   └── README.md        # Backend setup, configuration, and API details
 └── frontend/
-    └── .gitkeep         # Reserved for future frontend development
+    ├── src/             # React pages, components, and API client
+    └── package.json
 ```
 
 The backend has its own detailed setup, configuration, migration, Docker, and
@@ -47,5 +47,15 @@ reference. Do not commit `.env` or other credentials.
 
 ## Frontend
 
-The `frontend/` directory is intentionally only a placeholder. React and
-Tailwind CSS have not been initialized.
+From the project root, with the backend running on http://localhost:8000:
+
+```bash
+cd frontend
+cp .env.example .env   # sets VITE_API_BASE_URL
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. Run only one dev server: if 5173 is busy, Vite
+moves to another port, and the backend rejects it unless that origin is listed
+in `CORS_ALLOWED_ORIGINS` in `backend/.env`.

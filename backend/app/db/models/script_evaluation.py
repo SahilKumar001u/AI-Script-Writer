@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, JSON, Text
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -32,6 +32,8 @@ class ScriptEvaluation(Base):
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     strengths: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     improvement_suggestions: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    # Which AI produced these marks; null for evaluations saved before this was recorded.
+    generated_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )

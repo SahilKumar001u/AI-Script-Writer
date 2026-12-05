@@ -199,12 +199,14 @@ class MigrationRegistrationTests(unittest.TestCase):
             },
         )
 
-    def test_initial_baseline_is_the_only_head_revision(self):
-        revision = ScriptDirectory.from_config(Config("alembic.ini")).get_revision("head")
+    def test_migrations_form_one_chain_from_the_initial_baseline(self):
+        scripts = ScriptDirectory.from_config(Config("alembic.ini"))
 
-        self.assertIsNotNone(revision)
-        self.assertIsNone(revision.down_revision)
-        self.assertEqual(revision.revision, "6484a3681cc9")
+        self.assertEqual(len(scripts.get_heads()), 1)
+        chain = list(scripts.walk_revisions())
+        self.assertEqual(chain[0].revision, "a1c2e3f4b5d6")
+        self.assertEqual(chain[-1].revision, "6484a3681cc9")
+        self.assertIsNone(chain[-1].down_revision)
 
 
 if __name__ == "__main__":

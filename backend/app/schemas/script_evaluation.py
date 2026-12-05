@@ -68,6 +68,7 @@ class ScriptEvaluationResponse(BaseModel):
     summary: str
     strengths: list[str]
     improvement_suggestions: list[str]
+    generated_by: str | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

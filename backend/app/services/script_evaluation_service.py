@@ -11,7 +11,7 @@ from app.db.models.outline import Outline
 from app.db.models.script import Script
 from app.db.models.script_evaluation import ScriptEvaluation
 from app.db.models.script_version import ScriptVersion
-from app.llm.base import LLMProvider
+from app.llm.base import LLMProvider, provider_source
 from app.prompts.evaluation_prompt import build_evaluation_prompt
 from app.schemas.script_evaluation import ScriptEvaluationContent
 from app.services.creative_brief_service import get_creative_brief
@@ -81,10 +81,22 @@ def evaluate_script_version(
     user_id: int,
     provider: LLMProvider,
 ) -> ScriptEvaluation:
-    """Generate, validate, and persist a new evaluation for the selected version."""
+    """Evaluate a version once; later requests return the saved evaluation.
+
+    A version's text never changes, so re-asking the AI would only produce
+    different marks for the same script (and spend the AI usage limit).
+    """
     script, version, outline = get_owned_script_version(
         db, brief_id, version_number, user_id
     )
+    existing = db.scalar(
+        select(ScriptEvaluation)
+        .where(ScriptEvaluation.script_version_id == version.id)
+        .order_by(ScriptEvaluation.created_at.desc(), ScriptEvaluation.id.desc())
+    )
+    if existing is not None:
+        return existing
+
     prompt = build_evaluation_prompt(script.creative_brief, outline, version)
     generated = provider.generate(
         system_instructions=prompt.system_instructions,
@@ -111,6 +123,7 @@ def evaluate_script_version(
         summary=evaluation_content.summary,
         strengths=evaluation_content.strengths,
         improvement_suggestions=evaluation_content.improvement_suggestions,
+        generated_by=provider_source(provider),
     )
     db.add(evaluation)
     db.commit()

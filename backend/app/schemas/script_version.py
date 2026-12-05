@@ -15,6 +15,7 @@ class ScriptVersionResponse(BaseModel):
     version_number: int
     content: str
     revision_instructions: str | None
+    generated_by: str | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

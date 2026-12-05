@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-3.6-flash"
     LLM_TIMEOUT_SECONDS: int = 120
 
+    # Fallback LLMs, tried in this order when Gemini fails; skipped if key unset
+    GEMINI_API_KEY_2: str | None = None
+    ANTHROPIC_API_KEY: str | None = None
+    CLAUDE_MODEL: str = "claude-opus-5-5"
+    GROQ_API_KEY: str | None = None
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+
     # Web security and logging
     CORS_ALLOWED_ORIGINS: str | None = None
     TRUSTED_HOSTS: str | None = None

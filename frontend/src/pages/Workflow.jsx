@@ -664,7 +664,7 @@ function EvaluationPanel({ script, briefId, busy: workflowBusy, busyAction, runE
       {evaluations.length ? <div className="evaluation-results">
         {evaluations.map((evaluation) => (
           <article className="evaluation-card" key={evaluation.id}>
-            <div className="evaluation-heading"><div><p className="eyebrow">VERSION {versionNumber} · {niceDate(evaluation.created_at)}</p><h3>{evaluation.summary}</h3></div><div className="overall-score"><strong>{Number(evaluation.overall_score).toFixed(2)}</strong><span>OUT OF 5</span></div></div>
+            <div className="evaluation-heading"><div><p className="eyebrow">VERSION {versionNumber} · {niceDate(evaluation.created_at)}</p><h3>{evaluation.summary}</h3><p className="field-hint">Script written by {versions.find((version) => String(version.version_number) === String(versionNumber))?.generated_by || 'an AI (not recorded)'} · Evaluated by {evaluation.generated_by || 'an AI (not recorded)'}</p></div><div className="overall-score"><strong>{Number(evaluation.overall_score).toFixed(2)}</strong><span>OUT OF 5</span></div></div>
             <div className="criteria-grid">{criteriaLabels.map(([key, label]) => {
               const criterion = evaluation.criteria[key]
               return <div className="criterion" key={key}><div><strong>{label}</strong><span className="criterion-score">{criterion.score}<i> / 5</i></span></div><div className="score-track"><span style={{ width: `${criterion.score * 20}%` }} /></div><p>{criterion.explanation}</p></div>

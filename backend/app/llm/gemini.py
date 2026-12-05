@@ -23,6 +23,7 @@ class GeminiProvider:
             raise LLMConfigurationError("Gemini is not configured")
         self._api_key = api_key
         self._model = model
+        self.source = f"Gemini · {model}"
         self._timeout_seconds = timeout_seconds
 
     def generate(self, *, system_instructions: str, user_content: str) -> str:
@@ -77,7 +78,10 @@ class GeminiProvider:
                 api_key=self._api_key,
                 http_options=types.HttpOptions(
                     timeout=self._timeout_seconds * 1000,
-                    retry_options=types.HttpRetryOptions(attempts=1),
+                    # Retry only Gemini's transient "overloaded" 503; timeouts are not retried.
+                    retry_options=types.HttpRetryOptions(
+                        attempts=3, http_status_codes=[503]
+                    ),
                 ),
             ),
             types,

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db.models.outline import Outline
 from app.db.models.script import Script
 from app.db.models.creative_brief import CreativeBrief
-from app.llm.base import LLMProvider
+from app.llm.base import LLMProvider, provider_source
 from app.prompts.script_prompt import build_script_prompt
 from app.services.creative_brief_service import get_creative_brief
 
@@ -85,11 +85,12 @@ def generate_script(
     # baseline version, and explicit regeneration appends rather than erases.
     from app.services.script_version_service import _append_version, ensure_initial_version
 
+    generated_by = provider_source(provider)
     if created:
         db.flush()
-        ensure_initial_version(db, script)
+        ensure_initial_version(db, script).generated_by = generated_by
     else:
-        _append_version(db, script, content, "Script regenerated")
+        _append_version(db, script, content, "Script regenerated", generated_by)
     if created:
         script.content = content
 
@@ -118,7 +119,7 @@ def update_script(db: Session, brief_id: int, user_id: int, content: str) -> Scr
         )
     from app.services.script_version_service import _append_version
 
-    _append_version(db, script, cleaned_content, "Manual script edit")
+    _append_version(db, script, cleaned_content, "Manual script edit", "Manual edit")
     db.commit()
     db.refresh(script)
     return script

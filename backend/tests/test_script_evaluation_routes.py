@@ -63,7 +63,7 @@ class ScriptEvaluationRouteTests(unittest.TestCase):
                 503,
                 "The AI service is temporarily unavailable. Please try again later.",
             ),
-            (LLMRateLimitError("secret details"), 429, "LLM rate limit reached"),
+            (LLMRateLimitError("secret details"), 429, "The AI usage limit was reached. Wait a minute and try again, or add a backup AI key."),
             (LLMProviderError("secret details"), 502, "LLM returned no usable evaluation"),
             (
                 script_evaluation_service.InvalidEvaluationResponseError("raw output"),
